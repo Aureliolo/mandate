@@ -86,7 +86,7 @@ Open the [hosted demo](https://aureliolo.github.io/agentspend/), or run `just fr
 
 The **View the real preprod account (read-only snapshot)** button on the first screen and in the banner opens the real preprod account as it was when the site was last built, with each payment linked to its transaction. Nothing can be signed there. Locally, `just frontend` first saves a copy of that account, read through Koios, when no key is set. If that read fails, for example offline, it says so, deletes any older copy and runs without the button.
 
-Demo mode signs real invoices and checks them with the off-chain package's rules on a simulated chain in the browser. The compiled validators do not run there. It needs no wallet and no key.
+Demo mode signs real invoices and pays them on a simulated chain in the browser, where the compiled validators run on every payment and check. Only the freeze switch is simulated, because the real one takes minutes to apply. It needs no wallet and no key.
 
 A captioned demo video and screenshots of these screens are in [docs/demo](docs/demo/README.md).
 

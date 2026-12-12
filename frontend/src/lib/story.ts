@@ -4,9 +4,8 @@ import {
   type Hex,
 } from "agentspend-off-chain";
 import type { SignedInvoice } from "agentspend-off-chain";
-import type { Backend } from "./backend";
+import type { Backend, DemoAccount } from "./backend";
 import { demoInvoice, DEMO_SUPPLIERS } from "./fake";
-import type { FakeAccount } from "./fake";
 import {
   formatAmount,
   invoiceUnit,
@@ -93,7 +92,7 @@ async function run(
   const ref = backend.seed;
   const [northwind] = DEMO_SUPPLIERS;
   if (!ref || !northwind) throw new Error("The demo account has no seed");
-  const account = backend.load(ref) as FakeAccount;
+  const account = backend.load(ref) as DemoAccount;
   const stranger = newSupplierKey();
   const cards: StoryCard[] = [];
   const first = await account.state();
@@ -181,39 +180,41 @@ async function run(
     });
   };
 
+  const ran = backend.validators === true;
+  const enforced = ran
+    ? "The compiled validators ran on this payment in your browser and refused it."
+    : "On a real chain the account's script enforces the same rule.";
   const honest = demoInvoice(ref, northwind, next(1n), 50n);
   await attempt(0, honest, {
     paid: wasFrozen
       ? "Paid: the supplier is on your list and the bill is within your limits. Your own freeze is lifted for the story and put back at the end."
       : "Paid: the supplier is on your list and the bill is within your limits.",
-    chain:
-      "The account checks the signed invoice against its rules, here with the off-chain library. On a real chain the account's script reads the same invoice and enforces the same rules. Every rule passes.",
+    chain: ran
+      ? "The account checks the signed invoice against its rules, and the compiled validators run on the payment in your browser, on a simulated chain. Every rule passes."
+      : "The account checks the signed invoice against its rules, here with the off-chain library. On a real chain the account's script reads the same invoice and enforces the same rules. Every rule passes.",
   });
   await attempt(1, honest, {
     paid: "",
-    chain:
-      "Rule 4: an invoice number must be higher than the last one paid to that supplier. The account keeps that number, and this bill is not higher. On a real chain the account's script enforces the same rule.",
+    chain: `Rule 4: an invoice number must be higher than the last one paid to that supplier. The account keeps that number, and this bill is not higher. ${enforced}`,
   });
   await attempt(2, demoInvoice(ref, stranger, 1n, 40n), {
     paid: "",
-    chain:
-      "Rule 2: the supplier's key must be on the account's list of approved suppliers. This key is not. On a real chain the account's script enforces the same rule.",
+    chain: `Rule 2: the supplier's key must be on the account's list of approved suppliers. This key is not. ${enforced}`,
   });
   await attempt(3, demoInvoice(ref, northwind, next(2n), 700n), {
     paid: "",
-    chain:
-      "Rule 6: an invoice may not be larger than the supplier's cap per invoice. This one is. On a real chain the account's script enforces the same rule.",
+    chain: `Rule 6: an invoice may not be larger than the supplier's cap per invoice. This one is. ${enforced}`,
   });
   const large = demoInvoice(ref, northwind, next(2n), 150n);
   await attempt(4, large, {
     paid: "",
-    chain:
-      "Rule 7: above the supplier's co-sign limit, the owner has to sign the payment too, and the agent cannot. On a real chain the account's script enforces the same rule.",
+    chain: `Rule 7: above the supplier's co-sign limit, the owner has to sign the payment too, and the agent cannot. ${enforced}`,
   });
   await attempt(5, large, {
     paid: "Paid: with the owner's signature the bill meets every rule.",
-    chain:
-      "The bill is within the supplier's cap per invoice, so the owner's signature is all it lacked. On a real chain the owner's wallet adds that signature to the payment.",
+    chain: ran
+      ? "The bill is within the supplier's cap per invoice, so the owner's signature is all it lacked. The compiled validators ran on the payment with that signature in your browser and accepted it."
+      : "The bill is within the supplier's cap per invoice, so the owner's signature is all it lacked. On a real chain the owner's wallet adds that signature to the payment.",
     cosign: true,
     label: "Owner co-signed",
   });
@@ -225,8 +226,7 @@ async function run(
   );
   await attempt(7, demoInvoice(ref, northwind, next(3n), 20n), {
     paid: "",
-    chain:
-      "Rule 1: payments need the freeze flag to be off. After the freeze it is on. On a real chain the account's script enforces the same rule.",
+    chain: `Rule 1: payments need the freeze flag to be off. After the freeze it is on. ${ran ? "On a real chain the account's script enforces the same rule. Here the freeze switch is simulated, because the real one takes minutes to apply, so the validators did not decide this one." : enforced}`,
   });
   if (wasFrozen) await account.freeze();
   else await account.unfreeze();

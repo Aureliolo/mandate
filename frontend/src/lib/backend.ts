@@ -4,6 +4,7 @@ import type {
   AgentSpend,
   Hex,
   OpenOptions,
+  SignedInvoice,
 } from "agentspend-off-chain";
 
 import type { Attempt } from "./attempts";
@@ -22,6 +23,24 @@ export type Account = Pick<
   /** Refused attempts a read-only view carries with it. */
   attempts?: () => Promise<Attempt[]>;
 };
+
+/** A demo account also keeps the refused attempts a chain would not hold. */
+export interface DemoAccount extends Pick<
+  AgentSpend,
+  "state" | "check" | "history" | "setSuppliers"
+> {
+  /** The demo signs with its own wallets, so no wallet is passed. */
+  pay: (
+    invoices: SignedInvoice[],
+    agent?: unknown,
+    owner?: unknown,
+  ) => Promise<Hex>;
+  fund: (assets: { unit: string; quantity: bigint }[]) => Promise<Hex>;
+  freeze: () => Promise<Hex>;
+  unfreeze: () => Promise<Hex>;
+  attempts: () => Promise<Attempt[]>;
+  refuse: (attempt: Attempt) => void;
+}
 
 export type OpenParams = Omit<
   OpenOptions,
@@ -45,6 +64,8 @@ export interface Backend {
   readAt?: string;
   /** When a demo backend was made, so rows older than it are its starting history. */
   createdAt?: number;
+  /** True when the compiled validators run on this backend's payments and checks. */
+  validators?: boolean;
   /** A ready account for demo mode. */
   seed?: AccountRef;
   open: (

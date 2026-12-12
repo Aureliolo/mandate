@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => ({
   // The library is linked from its own folder, so share one copy of Mesh with the dashboard.
   // @contracts-library/meshjs imports the polyfill shims from a folder that has no copy of the plugin.
   resolve: {
-    dedupe: ["@meshsdk/core"],
+    dedupe: ["@meshsdk/core", "@meshsdk/core-cst"],
     alias: {
       // asn1.js imports vm for a runtime feature nothing here uses.
       vm: fileURLToPath(new URL("./src/lib/empty.ts", import.meta.url)),
