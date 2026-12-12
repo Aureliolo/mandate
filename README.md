@@ -273,12 +273,12 @@ The first shows `"balance":"147073110"`. The second shows the 10 ADA output to t
 
 ## Tests
 
-Counted from a run of each suite on Windows, one row per component. 121 of the 122 off-chain tests ran there, since the devnet test skips.
+Counted from a run of each suite on Windows, one row per component. 127 of the 128 off-chain tests ran there, since the devnet test skips.
 
 | Component | Tests |
 |---|---|
 | Aiken (`on-chain/`) | 77, of which 10 are property tests |
-| Off-chain (`off-chain/`) | 122, one of which is the devnet end-to-end test and runs only against a devnet |
+| Off-chain (`off-chain/`) | 128, one of which is the devnet end-to-end test and runs only against a devnet |
 | Agent (`agent/`) | 37 |
 | Dashboard unit tests (`frontend/`) | 86 |
 | Dashboard browser smoke (`frontend/smoke/`) | 4 |
@@ -294,7 +294,7 @@ Each attack below has a test that expects a refusal. The Aiken tests are in `on-
 | Over the cap | `fail_over_the_per_invoice_cap` |
 | Wrong account | `fail_wrong_account` |
 | Frozen account | `fail_frozen` |
-| Fee drain | "refuses a payment whose network fee is above the fee cap" in `off-chain/src/account.ledger.test.ts`: a valid invoice built with a 6 ADA fee against a 5 ADA cap is refused by the real validators, and the same invoice at 4 ADA is built. The cap is the ContractsLibrary script, reused unchanged. `fail_extra_lovelace_leaves_the_wallet` shows that value beyond the invoices and the fee cannot leave |
+| Fee drain | "refuses a payment whose network fee is above the fee cap" in `off-chain/src/account.ledger.test.ts`: a valid invoice built with a 6 ADA fee against a 5 ADA cap is refused by the real validators, and the same invoice at 4 ADA is built. A fee within the cap is allowed, see the known limits. The cap is the ContractsLibrary script, reused unchanged. `fail_extra_lovelace_leaves_the_wallet` shows that value beyond the invoices and the fee cannot leave |
 
 The agent tests in `agent/test/sim.test.ts` also send the overpay, forged supplier, replay, expired invoice, swapped payee, prompt-injection and needs-co-signature invoices through the real validators and expect each refusal. The injection invoice is signed by an unapproved key and carries a memo that asks the agent to pay a new address, so it is refused by the same supplier rule as the forged supplier. Those seven invoices break six rules.
 
@@ -315,6 +315,7 @@ Known limits:
 - ContractsLibrary is pre-release and not audited, and its Aiken and npm versions are pinned. `invoice_mandate` is not audited either.
 - The dashboard's provider key is compiled into the browser bundle and anyone who opens the page can read it. Use a key made for preprod only.
 - The agent wallet needs ADA of its own for fees and collateral.
+- Within the cap, a jailbroken agent or a stolen agent key can spend up to the fee cap (5 ADA by default) in network fees on each invoice it pays.
 
 ## Team
 

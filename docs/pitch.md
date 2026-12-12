@@ -84,7 +84,7 @@ Sources: [Census SUSB 2022](https://www2.census.gov/programs-surveys/susb/tables
 
 # Try it, and what is tested
 - No keys needed: the [hosted demo](https://aureliolo.github.io/agentspend/) or `just frontend`. A replayed invoice is refused with the rule it broke
-- 77 Aiken, 122 off-chain, 37 agent and 86 dashboard tests, plus 4 browser smoke tests and 3 devnet scripts in CI
+- 77 Aiken, 128 off-chain, 37 agent and 86 dashboard tests, plus 4 browser smoke tests and 3 devnet scripts in CI
 ![Read-only preprod view of the agent's activity](pitch/live-refusals.png)
 
 ---
@@ -92,6 +92,7 @@ Sources: [Census SUSB 2022](https://www2.census.gov/programs-surveys/susb/tables
 - Not audited: ContractsLibrary and `invoice_mandate`. The hosted portal that carries the price is not built
 - The node does not say why a script failed. The rule names on the proof slide and in the dashboard are the off-chain package's diagnosis of the same invoice
 - A leaked supplier key can invoice up to that supplier's caps until the owner zeroes them or freezes the account. Nonces rise per supplier, so if a later invoice is paid first, the earlier ones become unpayable and must be signed again
+- Within the cap, a jailbroken agent or a stolen agent key can spend up to the fee cap (5 ADA by default) in network fees on each invoice it pays.
 - Business limits: the customer must hold ADA or a Cardano token and keep the agent wallet topped up for network fees. Suppliers must take Cardano payment and keep a signing key. No customer has been asked yet
 
 ---
