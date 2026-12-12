@@ -34,6 +34,7 @@ lint: _install _library
 
 # Builds the app, then serves it, so the first visit loads in one go.
 serve: _install _library
+    @echo "Building the dashboard first, this takes about a minute and a half."
     @node scripts/local-snapshot.mjs
     @npx vite build
     npx vite preview --port 5173 --strictPort
