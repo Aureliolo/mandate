@@ -251,7 +251,7 @@ function describeFault(e: unknown): string {
   const url = f.url ?? f.lastError?.url;
   const details = [
     typeof url === "string" ? `url ${url}` : "",
-    Array.isArray(f.errors) ? `${f.errors.length} attempts` : "",
+    Array.isArray(f.errors) ? `${String(f.errors.length)} attempts` : "",
     f.cause instanceof Error ? `cause ${f.cause.message}` : "",
   ].filter(Boolean);
   return `${e.message}${details.length ? ` (${details.join(", ")})` : ""}.`;
