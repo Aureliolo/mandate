@@ -41,6 +41,16 @@ describe("a config error is one plain line, chosen by its type and true for the 
   }, 60_000);
 });
 
+it("a fault that is not a config error is one line with the request URL and attempts, and the stack under DEBUG", async () => {
+  const bad = { AGENT_MODEL: "openai:foo", AGENT_BASE_URL: "http://127.0.0.1:9", AGENT_MNEMONIC: "" };
+  const failed = await runFailing(["demo", "--sim"], env(bad));
+  expectOneLineError(failed, "http://127.0.0.1:9");
+  expect(failed?.stderr).toContain("attempts");
+  const debug = await runFailing(["demo", "--sim"], env({ ...bad, DEBUG: "1" }));
+  expect(debug?.code).toBe(1);
+  expect(debug?.stderr).toContain("    at ");
+}, 120_000);
+
 it("an unknown command prints the usage and exits 1", async () => {
   const failed = await runFailing(["bogus"], env({}));
   expect(failed?.code).toBe(1);

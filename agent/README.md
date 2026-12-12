@@ -32,7 +32,7 @@ The chain is simulated in memory and no chain is contacted. The scripts are the 
 
 `mcp-sim` leaves the off-chain check off by default but builds payments as normal. A client sees the off-chain package refuse invoices 05 and 08 and the validators refuse the other five.
 
-`demo` does the same as `demo-sim` when there is no `agent/.env`. If `AGENT_MODEL` and its key are set, the demo agent is that model, so the invoices and prompts go to its provider even here. A bad or missing setting is reported as one line naming it.
+`demo` does the same as `demo-sim` when there is no `agent/.env`. If `AGENT_MODEL` and its key are set, the demo agent is that model, so the invoices and prompts go to its provider even here. A bad or missing setting is reported as one line naming it. Any other failure is one line too, with the request URL, attempts and cause when there are any, and the full stack when `DEBUG` is set.
 
 ## Setup for a real chain
 

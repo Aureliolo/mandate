@@ -244,6 +244,19 @@ async function serve(args: string[], sim: boolean): Promise<void> {
   log(`MCP server on ${http.url}`);
 }
 
+/** One line for a fault that is not a config error: the message, plus the request URL, attempts and cause when the error carries them. */
+function describeFault(e: unknown): string {
+  if (!(e instanceof Error)) return `${String(e)}.`;
+  const f = e as Error & { url?: unknown; errors?: unknown; lastError?: { url?: unknown }; cause?: unknown };
+  const url = f.url ?? f.lastError?.url;
+  const details = [
+    typeof url === "string" ? `url ${url}` : "",
+    Array.isArray(f.errors) ? `${f.errors.length} attempts` : "",
+    f.cause instanceof Error ? `cause ${f.cause.message}` : "",
+  ].filter(Boolean);
+  return `${e.message}${details.length ? ` (${details.join(", ")})` : ""}.`;
+}
+
 const [cmd = "", ...rest] = process.argv.slice(2);
 // With no agent/.env and no mnemonic there is nothing to connect to, so the demo falls back to the simulation.
 const sim =
@@ -259,7 +272,8 @@ try {
   }
 } catch (e) {
   if (!(e instanceof ConfigError)) {
-    log(`${e instanceof Error ? e.message : String(e)}.`);
+    log(describeFault(e));
+    if (process.env.DEBUG && e instanceof Error && e.stack) log(e.stack);
     process.exitCode = 1;
     process.exit();
   }
