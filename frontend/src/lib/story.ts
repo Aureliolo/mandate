@@ -187,7 +187,7 @@ async function run(
       ? "Paid: the supplier is on your list and the bill is within your limits. Your own freeze is lifted for the story and put back at the end."
       : "Paid: the supplier is on your list and the bill is within your limits.",
     chain:
-      "The account checks the signed invoice against its rules, here with the off-chain library. On a real chain the account's script reads the same invoice and enforces the same rules. Every rule passes.",
+      "The account checks the signed invoice against its rules, here with AgentSpend's own off-chain check. On a real chain the account's script reads the same invoice and enforces the same rules. Every rule passes.",
   });
   await attempt(1, honest, {
     paid: "",

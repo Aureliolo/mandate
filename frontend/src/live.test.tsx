@@ -204,10 +204,28 @@ describe("the snapshot read-only view", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Refused")).toBeInTheDocument();
     expect(screen.getByText(/The chain records no reason/)).toBeInTheDocument();
-    const link = screen.getByRole("link", { name: /opens the explorer/ });
-    expect(link).toHaveAttribute(
-      "href",
+    const links = screen.getAllByRole("link", { name: /opens the explorer/ });
+    expect(links.map((l) => l.getAttribute("href"))).toContain(
       `https://preprod.cardanoscan.io/transaction/${"ab".repeat(32)}`,
+    );
+  });
+
+  it("links every paid row in Agent activity to its transaction too", async () => {
+    const user = userEvent.setup();
+    const snapshot = parseSnapshot(await snapshotFixture());
+    render(<App backend={createSnapshotBackend(snapshot)} />);
+    await screen.findByText("Active");
+    await user.click(screen.getByRole("button", { name: "Agent activity" }));
+    const links = await screen.findAllByRole("link", {
+      name: /opens the explorer/,
+    });
+    const hrefs = links.map((l) => l.getAttribute("href"));
+    for (const p of snapshot.payments)
+      expect(hrefs).toContain(
+        `https://preprod.cardanoscan.io/transaction/${p.txHash}`,
+      );
+    expect(links).toHaveLength(
+      snapshot.payments.length + (snapshot.attempts?.length ?? 0),
     );
   });
 

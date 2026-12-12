@@ -19,6 +19,12 @@ export function FeedList({ limit, live }: { limit?: number; live?: boolean }) {
   return (
     <ol className="feed" aria-live={live ? "polite" : undefined}>
       {feed.map((item) => {
+        const txHash =
+          item.kind === "paid"
+            ? backend.mode === "demo"
+              ? undefined
+              : item.payment.txHash
+            : item.attempt.txHash;
         const seeded = backend.mode === "demo" && item.time < startedAt;
         return (
           <li
@@ -56,13 +62,9 @@ export function FeedList({ limit, live }: { limit?: number; live?: boolean }) {
               {seeded ? (
                 <span className="feed-note muted">Starting demo history</span>
               ) : null}
-              {item.kind === "refused" && item.attempt.txHash !== undefined ? (
-                <a
-                  href={explorerTx(item.attempt.txHash)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {shortHex(item.attempt.txHash, 6)}
+              {txHash !== undefined ? (
+                <a href={explorerTx(txHash)} target="_blank" rel="noreferrer">
+                  {shortHex(txHash, 6)}
                   <span className="sr-only"> (opens the explorer)</span>
                 </a>
               ) : null}

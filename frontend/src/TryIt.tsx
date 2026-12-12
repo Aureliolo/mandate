@@ -130,9 +130,9 @@ export function TryIt({
           ) : null}
           <p className="muted fine">
             It needs no wallet and no keys. The agent in this story is scripted,
-            the blockchain is simulated in your browser and the checks are the
-            library's own, not the compiled validators. For refusals on a real
-            chain, see the preprod account.
+            the blockchain is simulated in your browser and the checks are
+            AgentSpend's own off-chain check of the same rules, not the compiled
+            validators. For refusals on a real chain, see the preprod account.
           </p>
         </section>
         <section className="inbox">
