@@ -45,11 +45,11 @@ interface Submitted {
  * every output meets its min-UTxO and that the transaction fits the size limit. It does not re-run scripts on submit: Mesh evaluates them when the transaction is built.
  */
 export class TestLedger {
-  readonly submitted: Submitted[] = [];
+  submitted: Submitted[] = [];
   readonly protocol: Protocol = DEFAULT_PROTOCOL_PARAMETERS;
-  private readonly utxos = new Map<string, UTxO>();
-  private readonly txs = new Map<string, { time: number; spent: UTxO[]; redeemers: { scriptHash: string; dataHash: string }[] }>();
-  private readonly redeemerData = new Map<string, string>();
+  private utxos = new Map<string, UTxO>();
+  private txs = new Map<string, { time: number; spent: UTxO[]; redeemers: { scriptHash: string; dataHash: string }[] }>();
+  private redeemerData = new Map<string, string>();
   private counter = 0;
 
   add(address: string, amount: Asset[]): UTxO {
@@ -62,10 +62,21 @@ export class TestLedger {
     return utxo;
   }
 
-  /** A wallet on this ledger, built with the same Mesh copy the library uses. */
-  async newWallet(): Promise<MeshWallet> {
+  /** An independent copy of this ledger's state. Its entries are never mutated, so the maps are copied and the entries shared. */
+  fork(): TestLedger {
+    const copy = new TestLedger();
+    copy.submitted = [...this.submitted];
+    copy.utxos = new Map(this.utxos);
+    copy.txs = new Map(this.txs);
+    copy.redeemerData = new Map(this.redeemerData);
+    copy.counter = this.counter;
+    return copy;
+  }
+
+  /** A wallet on this ledger, built with the same Mesh copy the library uses. Given the words of a wallet from another ledger it is the same wallet here. */
+  async newWallet(words: string[] = MeshWallet.brew() as string[]): Promise<MeshWallet> {
     const provider = this.asProvider();
-    const wallet = new MeshWallet({ networkId: 0, fetcher: provider, submitter: provider, key: { type: "mnemonic", words: MeshWallet.brew() as string[] } });
+    const wallet = new MeshWallet({ networkId: 0, fetcher: provider, submitter: provider, key: { type: "mnemonic", words } });
     await wallet.init();
     return wallet;
   }

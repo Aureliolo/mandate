@@ -58,15 +58,15 @@ HTTP needs `AGENT_MCP_TOKEN` and refuses to start without it. Every request must
 
 A public copy runs the MCP server on the simulated chain, so anyone can try to make it break the owner's rules. The scripts are the real compiled validators and the chain is in memory. The server holds no key and cannot reach a real chain.
 
-Add it to any MCP client that takes a remote Streamable HTTP server, with the bearer token as a header. The hosted page at `HOSTED_AGENT_URL/connect` shows the exact URL, header and command with the token filled in, and the dashboard footer links to it. The server reads the token from `AGENT_MCP_TOKEN` at run time, so it is never in the repo.
+Add it to any MCP client that takes a remote Streamable HTTP server, with the bearer token as a header. The hosted page at `https://agentspend.deployxa.online/connect` shows the exact URL, header and command with the token filled in, and the dashboard footer links to it. The server reads the token from `AGENT_MCP_TOKEN` at run time, so it is never in the repo.
 
 ```
-URL:    HOSTED_AGENT_URL/mcp
+URL:    https://agentspend.deployxa.online/mcp
 Header: Authorization: Bearer <TOKEN>
 ```
 
 ```
-claude mcp add --transport http agentspend HOSTED_AGENT_URL/mcp --header "Authorization: Bearer <TOKEN>"
+claude mcp add --transport http agentspend https://agentspend.deployxa.online/mcp --header "Authorization: Bearer <TOKEN>"
 ```
 
 Each MCP session gets its own fresh account and demo inbox. At most 20 sessions are live. A new session evicts the least recently used one, but never one used in the last 2 minutes: when all are that recent, the server answers 503. A session idle for 15 minutes is dropped, which is shorter than the 20 minutes after which the free plan sleeps. A dropped session answers 404, so the client has to initialise again. The compiled server measures about 215 MB idle, 270 MB after the first session and 335 MB with 20 live sessions, so about 6 MB per session.

@@ -9,6 +9,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { startPublic } from "../src/public.js";
+import { prepareSimulated } from "../src/sim.js";
 import { demoSetup } from "./helpers.js";
 
 const TOKEN = "s3cret";
@@ -87,6 +88,27 @@ it("gives each MCP session its own account", async () => {
   expect(await call(a, "payment_history")).toHaveLength(1);
   expect(await call(b, "payment_history")).toHaveLength(0);
 });
+
+it("keeps /healthz answering while real sessions open at once", async () => {
+  const base = await prepareSimulated();
+  const { port, http } = await start({ open: async () => base.open({ preflight: false }) });
+  let worst = 0;
+  const state = { polling: true };
+  const poll = (async () => {
+    while (state.polling) {
+      const t0 = performance.now();
+      await fetch(`http://127.0.0.1:${String(port)}/healthz`).then((r) => r.text());
+      worst = Math.max(worst, performance.now() - t0);
+      await new Promise((r) => setTimeout(r, 5));
+    }
+  })();
+  const codes = await Promise.all([0, 1, 2].map(() => sessionOf(port).then((r) => r.status)));
+  state.polling = false;
+  await poll;
+  expect(codes).toEqual([200, 200, 200]);
+  expect(http.live()).toBe(3);
+  expect(worst).toBeLessThan(200);
+}, 300_000);
 
 const headersFor = (port: number, extra: Record<string, string> = {}): Record<string, string> => ({
   host: `127.0.0.1:${String(port)}`,

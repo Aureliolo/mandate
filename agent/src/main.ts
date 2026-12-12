@@ -20,7 +20,7 @@ import { buildInbox, DEMO_TERMS, type DemoSupplier } from "./attacks.js";
 import { ConfigError } from "./config.js";
 import { startPublic } from "./public.js";
 import { createMcpServer, startHttp } from "./server.js";
-import { openSimulated } from "./sim.js";
+import { openSimulated, prepareSimulated } from "./sim.js";
 import { createService } from "./service.js";
 
 const agentDir = resolve(import.meta.dirname, "..");
@@ -206,6 +206,8 @@ async function servePublic(args: string[]): Promise<void> {
   const token = opt("AGENT_MCP_TOKEN");
   if (!token) throw new ConfigError("The HTTP transport needs AGENT_MCP_TOKEN", { env: true, sim: false });
   const staticDir = opt("AGENT_STATIC_DIR") ?? join(root, "frontend", "dist");
+  // Built before the server listens, so a session opens on a copy and never compiles or deploys.
+  const base = await prepareSimulated();
   const http = await startPublic({
     port: Number(opt("PORT") ?? 3939),
     allowedHost,
@@ -213,7 +215,7 @@ async function servePublic(args: string[]): Promise<void> {
     staticDir: existsSync(join(staticDir, "index.html")) ? staticDir : undefined,
     trustProxy: Math.max(0, Number.parseInt(opt("TRUST_PROXY") ?? "0", 10) || 0),
     clientHeader: opt("CLIENT_IP_HEADER"),
-    open: () => openSimulated({ preflight: args.includes("--preflight") }),
+    open: () => base.open({ preflight: args.includes("--preflight") }),
   });
   log(SIM_BASE + `Public mode: one account per session, host ${allowedHost}, MCP on ${http.url}`);
   const stop = (code: number): void => void http.close().finally(() => process.exit(code));

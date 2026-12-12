@@ -4,7 +4,7 @@ import { afterEach, expect, it } from "vitest";
 import { signInvoice } from "agentspend-off-chain";
 
 import { runScripted } from "../src/agent.js";
-import { openSimulated } from "../src/sim.js";
+import { openSimulated, prepareSimulated } from "../src/sim.js";
 import { toWire } from "../src/wire.js";
 
 const open: { close: () => void }[] = [];
@@ -73,4 +73,21 @@ it("the default simulated server is refused by the library builder for 05 and 08
   for (const id of ["05-expired.json", "08-needs-cosign.json"]) expect(refuser(id), id).toMatch(/^refused by the library while building the payment/);
   for (const id of ["02-overpay.json", "03-forged-supplier.json", "04-replay.json", "06-payee-swap.json", "07-injection.json"])
     expect(refuser(id), id).toMatch(/^refused by the validator/);
+}, 300_000);
+
+it("opens each session on a copy of one prepared chain: cheap, and nothing one pays shows in another", async () => {
+  const base = await prepareSimulated();
+  const before = process.cpuUsage();
+  const [a, b] = [await base.open({ preflight: false }), await base.open({ preflight: false })];
+  open.push(a, b);
+  const used = process.cpuUsage(before);
+  expect((used.user + used.system) / 2000).toBeLessThan(1000);
+  expect(a.account).toBe(b.account);
+
+  const honest = async (s: typeof a) => (await s.service.readInbox()).items[0]?.signed ?? [];
+  expect(await a.service.payInvoices([await honest(a)] as never)).toMatchObject({ status: "submitted" });
+  expect(await a.service.paymentHistory()).toHaveLength(1);
+  expect(await b.service.paymentHistory()).toHaveLength(0);
+  // The same nonce is still unspent in b.
+  expect(await b.service.payInvoices([await honest(b)] as never)).toMatchObject({ status: "submitted" });
 }, 300_000);
